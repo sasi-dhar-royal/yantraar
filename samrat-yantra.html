@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro 3D Model Studio</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #007AFF;
+            --bg-color: #1c1c1e;
+            --panel-bg: rgba(255, 255, 255, 0.1);
+            --text-color: #ffffff;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* The 3D Viewer Container */
+        model-viewer {
+            width: 100%;
+            height: 100%;
+            background-color: #1c1c1e;
+            --poster-color: transparent;
+        }
+
+        /* Custom Loading Bar */
+        .progress-bar {
+            display: block;
+            width: 33%;
+            height: 10%;
+            max-height: 2%;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 25px;
+            box-shadow: 0px 3px 10px 3px rgba(0, 0, 0, 0.5), 0px 0px 5px 1px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+  
+        .progress-bar.hide {
+            visibility: hidden;
+            transition: visibility 0.3s;
+        }
+  
+        .update-bar {
+            background-color: var(--primary-color);
+            width: 0%;
+            height: 100%;
+            border-radius: 25px;
+            float: left;
+            transition: width 0.3s;
+        }
+
+        /* Control Panel Overlay */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            background: var(--panel-bg);
+            padding: 15px 25px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: white;
+        }
+
+        button.active {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        /* AR Button Customization */
+        #ar-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: white;
+            border-radius: 4px;
+            border: none;
+            padding: 8px 16px;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Logo/Title Area */
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .header p {
+            margin: 5px 0 0 0;
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+
+        /* Hotspot Styling */
+        .hotspot {
+            display: block;
+            width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            border: none;
+            background-color: var(--primary-color);
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .hotspot:hover {
+            transform: scale(1.2);
+        }
+        .annotation {
+            background-color: rgba(0,0,0,0.8);
+            position: absolute;
+            transform: translate(10px, 10px);
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            padding: 8px 12px;
+            color: white;
+            font-size: 12px;
+            display: none;
+            width: max-content;
+        }
+        .hotspot:focus .annotation {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Model Viewer Pro</h1>
+        <p>Interactive 3D Visualization</p>
+    </div>
+
+    <model-viewer 
+        id="viewer"
+        src="fb58ff6e-9dc7-4cb8-a6fa-8692fe9b5f62.glb" 
+        ar 
+        ar-modes="webxr scene-viewer quick-look" 
+        camera-controls 
+        tone-mapping="commerce" 
+        poster="poster.webp" 
+        shadow-intensity="1" 
+        environment-image="neutral" 
+        auto-rotate>
+
+        <button slot="ar-button" id="ar-button">
+            View in your space (AR)
+        </button>
+
+        <div class="progress-bar hide" slot="progress-bar">
+            <div class="update-bar"></div>
+        </div>
+
+        <button class="hotspot" slot="hotspot-1" data-position="0 0.1 0" data-normal="0 1 0">
+            <div class="annotation">Main Component</div>
+        </button>
+
+    </model-viewer>
+
+    <div class="controls">
+        <button id="rotateBtn" class="active" onclick="toggleRotate()">
+            <span>↻</span> Rotate
+        </button>
+        <button onclick="resetView()">
+            <span>⌖</span> Reset
+        </button>
+        <button onclick="takeScreenshot()">
+            <span>📷</span> Capture
+        </button>
+    </div>
+
+    <script>
+        const modelViewer = document.querySelector('#viewer');
+        const rotateBtn = document.getElementById('rotateBtn');
+
+        // Toggle Auto-Rotation
+        function toggleRotate() {
+            if (modelViewer.hasAttribute('auto-rotate')) {
+                modelViewer.removeAttribute('auto-rotate');
+                rotateBtn.classList.remove('active');
+            } else {
+                modelViewer.setAttribute('auto-rotate', '');
+                rotateBtn.classList.add('active');
+            }
+        }
+
+        // Reset Camera View
+        function resetView() {
+            modelViewer.cameraOrbit = '0deg 75deg 105%';
+            modelViewer.fieldOfView = 'auto';
+        }
+
+        // Take a Screenshot
+        function takeScreenshot() {
+            const link = document.createElement("a");
+            link.download = "model-screenshot.png";
+            link.href = modelViewer.toDataURL("image/png");
+            link.click();
+        }
+
+        // Handle Loading Progress
+        const onProgress = (event) => {
+            const progressBar = event.target.querySelector('.progress-bar');
+            const updatingBar = event.target.querySelector('.update-bar');
+            updatingBar.style.width = `${event.detail.totalProgress * 100}%`;
+            if (event.detail.totalProgress === 1) {
+                progressBar.classList.add('hide');
+            } else {
+                progressBar.classList.remove('hide');
+                if (event.detail.totalProgress === 0) {
+                    event.target.querySelector('.update-bar').style.width = '0%';
+                }
+            }
+        };
+        modelViewer.addEventListener('progress', onProgress);
+    </script>
+
+</body>
+</html>
